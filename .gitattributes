@@ -1,0 +1,4 @@
+* text=auto eol=lf
+*.png binary
+# Keep recorded API fixtures byte-for-byte.
+tests/**/Fixtures/** -text
