@@ -36,7 +36,14 @@ jobs:
         with:
           node-version: 20
       - name: Install Azure Functions Core Tools
-        run: npm i -g azure-functions-core-tools@4
+        # The runner image ships an older func; put the pinned npm install first on PATH.
+        run: |
+          npm i -g azure-functions-core-tools@4.17.0
+          echo "$(npm prefix -g)/bin" >> "$GITHUB_PATH"
+      - name: Check func version
+        run: |
+          which func
+          func --version
       - name: Repository tests (SQL Server container)
         run: dotnet test --project tests/JobRadar.Data.Tests
       - name: End-to-end pipeline test (Aspire)
