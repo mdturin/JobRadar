@@ -70,7 +70,7 @@ Defaults live in [`src/JobRadar.Functions/appsettings.json`](src/JobRadar.Functi
 | `Radar:Search:MaxPagesPerKeyword` | `5` | Page cap per keyword and source |
 | `Radar:Filters:Must` | `.NET`, `C#` | At least one must appear in the title or description |
 | `Radar:Filters:Bonus` | `English`, `visa`, `relocation`, `Azure`, `Angular` | +10 to the score each |
-| `Radar:Filters:Exclude` | `Werkstudent`, `Working Student`, `Praktikum`, `Internship`, `Ausbildung`, `Trainee` | Any of these rejects the job |
+| `Radar:Filters:Exclude` | `Werkstudent`, `Working Student`, `Praktikum`, `Internship`, `Ausbildung`, `Trainee` | Any of these in the title rejects the job |
 | `Radar:Filters:Cities` | empty (any city) | Allowed cities |
 | `Radar:Filters:AllowRemote` | `true` | Remote jobs pass the city filter |
 | `Radar:Filters:Threshold` | `60` | Minimum score for an alert (base score is 50) |

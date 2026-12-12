@@ -1,3 +1,4 @@
+using System.Collections.Concurrent;
 using System.Reflection;
 using System.Text.Json;
 using Aspire.Hosting;
@@ -7,6 +8,7 @@ using Azure.Storage.Queues;
 using JobRadar.Core;
 using JobRadar.Data;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
 
 namespace JobRadar.IntegrationTests;
 
@@ -18,6 +20,7 @@ public class PipelineTests
 {
     private static readonly TimeSpan StartupTimeout = TimeSpan.FromMinutes(5);
     private static readonly TimeSpan PipelineTimeout = TimeSpan.FromSeconds(60);
+    private static readonly TimeSpan AlertLogGrace = TimeSpan.FromSeconds(5);
     private static readonly JsonSerializerOptions QueueJson = new(JsonSerializerDefaults.Web);
 
     [Fact]
@@ -27,7 +30,8 @@ public class PipelineTests
         var appHostEntryPoint = Assembly.Load("JobRadar.AppHost").EntryPoint!.DeclaringType!;
         var builder = await DistributedApplicationTestingBuilder.CreateAsync(
             appHostEntryPoint,
-            ["Radar:FetchSchedule=0 0 0 1 1 *", "Radar:UseDataVolume=false"],
+            // Empty Telegram values override any AppHost user-secrets, so a test run never messages a real chat.
+            ["Radar:FetchSchedule=0 0 0 1 1 *", "Radar:UseDataVolume=false", "Telegram:BotToken=", "Telegram:ChatId="],
             ct);
         await using var app = await builder.BuildAsync(ct);
 
@@ -40,6 +44,12 @@ public class PipelineTests
         var matchA = new JobPosting("ba", $"e2e-{run}-a", "Senior .NET Developer (English, Azure)", $"E2E {run} GmbH", "Berlin", false, null, new DateOnly(2026, 12, 12), new Uri($"https://example.com/{run}/a"));
         var nonMatchB = new JobPosting("ba", $"e2e-{run}-b", "Java Developer", $"E2E {run} GmbH", "Berlin", false, null, new DateOnly(2026, 12, 12), new Uri($"https://example.com/{run}/b"));
 
+        // LoggingAlertSender writes one "Job alert" line per alert; count the ones for this run.
+        var alertLines = new ConcurrentQueue<string>();
+        using var watching = CancellationTokenSource.CreateLinkedTokenSource(ct);
+        var functions = app.Services.GetRequiredService<DistributedApplicationModel>().Resources.Single(r => r.Name == "functions");
+        var watch = WatchAlertsAsync(app.Services.GetRequiredService<ResourceLoggerService>(), functions, run, alertLines, watching.Token);
+
         var queue = new QueueClient(await app.GetConnectionStringAsync("queues", ct), "raw-jobs");
         await queue.CreateIfNotExistsAsync(cancellationToken: ct);
         foreach (var job in new[] { matchA, matchA, nonMatchB })
@@ -50,6 +60,10 @@ public class PipelineTests
         var options = new DbContextOptionsBuilder<JobRadarDbContext>().UseSqlServer(await app.GetConnectionStringAsync("jobradar", ct)).Options;
         var rows = await PollAsync(options, run, expected: 2, ct);
 
+        await Task.Delay(AlertLogGrace, ct);
+        await watching.CancelAsync();
+        await watch;
+
         Assert.Equal(2, rows.Count);
         var a = Assert.Single(rows, r => r.SourceId == matchA.SourceId);
         Assert.True(a.IsMatch);
@@ -57,6 +71,24 @@ public class PipelineTests
         var b = Assert.Single(rows, r => r.SourceId == nonMatchB.SourceId);
         Assert.False(b.IsMatch);
         Assert.Null(b.AlertedAt);
+        Assert.Single(alertLines);
+    }
+
+    private static async Task WatchAlertsAsync(ResourceLoggerService logs, IResource resource, string run, ConcurrentQueue<string> alertLines, CancellationToken ct)
+    {
+        try
+        {
+            await foreach (var batch in logs.WatchAsync(resource).WithCancellation(ct))
+            {
+                foreach (var line in batch.Where(l => l.Content.Contains("Job alert", StringComparison.Ordinal) && l.Content.Contains(run, StringComparison.Ordinal)))
+                {
+                    alertLines.Enqueue(line.Content);
+                }
+            }
+        }
+        catch (OperationCanceledException) when (ct.IsCancellationRequested)
+        {
+        }
     }
 
     private static async Task<List<JobEntity>> PollAsync(DbContextOptions<JobRadarDbContext> options, string run, int expected, CancellationToken ct)

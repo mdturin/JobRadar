@@ -95,6 +95,7 @@ namespace JobRadar.Data.Migrations
                     b.HasIndex("DuplicateOfId");
 
                     b.HasIndex("Fingerprint")
+                        .IsUnique()
                         .HasFilter("[DuplicateOfId] IS NULL");
 
                     b.HasIndex("FirstSeenAt");

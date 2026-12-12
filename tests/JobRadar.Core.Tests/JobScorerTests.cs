@@ -25,6 +25,19 @@ public class JobScorerTests
     }
 
     [Fact]
+    public void Exclude_applies_to_the_title_only()
+    {
+        // "vergleichbare Ausbildung" is a standard requirement line in senior German postings, not a job type.
+        var scorer = new JobScorer(new FilterOptions { Must = [".NET"], Exclude = ["Ausbildung", "Werkstudent"], Threshold = 50 });
+
+        var senior = scorer.Score(Job("Senior .NET Developer", description: "Studium der Informatik oder vergleichbare Ausbildung"));
+        var trainee = scorer.Score(Job("Ausbildung Fachinformatiker .NET"));
+
+        Assert.True(senior.IsMatch);
+        Assert.False(trainee.IsMatch);
+    }
+
+    [Fact]
     public void No_must_keyword_is_not_a_match()
     {
         var result = new JobScorer(Options).Score(Job("Java Developer"));

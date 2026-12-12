@@ -27,7 +27,8 @@ public sealed class JobRadarDbContext(DbContextOptions<JobRadarDbContext> option
             job.HasOne(j => j.DuplicateOf).WithMany().HasForeignKey(j => j.DuplicateOfId).OnDelete(DeleteBehavior.NoAction);
             job.HasMany(j => j.Skills).WithOne().HasForeignKey(s => s.JobId).OnDelete(DeleteBehavior.Cascade);
             job.HasIndex(j => new { j.Source, j.SourceId }).IsUnique();
-            job.HasIndex(j => j.Fingerprint).HasFilter("[DuplicateOfId] IS NULL");
+            // One primary per fingerprint: two workers racing on the same job cannot both become primary (and both alert).
+            job.HasIndex(j => j.Fingerprint).IsUnique().HasFilter("[DuplicateOfId] IS NULL");
             job.HasIndex(j => j.FirstSeenAt);
         });
 

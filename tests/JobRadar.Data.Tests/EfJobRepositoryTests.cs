@@ -140,4 +140,17 @@ public class EfJobRepositoryTests(SqlServerFixture sql) : IClassFixture<SqlServe
         await repo.AddAsync(NewJob(id, new string('d', 64)), CancellationToken.None);
         Assert.True(await repo.ExistsAsync("ba", id, CancellationToken.None));
     }
+    [Fact]
+    public async Task Second_primary_with_same_fingerprint_throws_DuplicateFingerprintException()
+    {
+        var fingerprint = Unique() + Unique();
+        await using (var db = sql.CreateContext())
+        {
+            await new EfJobRepository(db).AddAsync(NewJob(Unique(), fingerprint), CancellationToken.None);
+        }
+
+        await using var second = sql.CreateContext();
+        var ex = await Assert.ThrowsAsync<DuplicateFingerprintException>(() => new EfJobRepository(second).AddAsync(NewJob(Unique(), fingerprint), CancellationToken.None));
+        Assert.Equal(fingerprint, ex.Fingerprint);
+    }
 }

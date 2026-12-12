@@ -33,7 +33,8 @@ public static class RadarServiceCollectionExtensions
         services.AddTransient<IJobSource>(sp => sp.GetRequiredService<BaJobsucheSource>());
         services.AddTransient<IJobSource>(sp => sp.GetRequiredService<ArbeitnowSource>());
 
-        services.AddHttpClient<TelegramAlertSender>();
+        // The bot token is part of the request path, so this client must not log request URIs.
+        services.AddHttpClient<TelegramAlertSender>().RemoveAllLoggers();
         services.AddTransient<LoggingAlertSender>();
         services.AddTransient<IAlertSender>(sp => sp.GetRequiredService<IOptions<TelegramOptions>>().Value.IsConfigured
             ? sp.GetRequiredService<TelegramAlertSender>()

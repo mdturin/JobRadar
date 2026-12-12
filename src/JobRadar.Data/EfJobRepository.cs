@@ -8,6 +8,7 @@ public sealed class EfJobRepository(JobRadarDbContext db) : IJobRepository
 {
     private const int UniqueIndexViolation = 2601;
     private const int UniqueConstraintViolation = 2627;
+    private const string PrimaryFingerprintIndex = "IX_Jobs_Fingerprint";
 
     public Task<bool> ExistsAsync(string source, string sourceId, CancellationToken ct) =>
         db.Jobs.AnyAsync(j => j.Source == source && j.SourceId == sourceId, ct);
@@ -33,9 +34,17 @@ public sealed class EfJobRepository(JobRadarDbContext db) : IJobRepository
         {
             await db.SaveChangesAsync(ct);
         }
-        catch (DbUpdateException ex) when (ex.InnerException is SqlException { Number: UniqueIndexViolation or UniqueConstraintViolation })
+        catch (DbUpdateException ex) when (ex.InnerException is SqlException { Number: UniqueIndexViolation or UniqueConstraintViolation } sql)
         {
             db.ChangeTracker.Clear();
+            // SQL Server reports one violated index; the same (Source, SourceId) arriving twice can surface as the fingerprint
+            // index, so the source-id check wins.
+            var isSameSourceJob = await ExistsAsync(job.Posting.Source, job.Posting.SourceId, ct);
+            if (!isSameSourceJob && sql.Message.Contains(PrimaryFingerprintIndex, StringComparison.Ordinal))
+            {
+                throw new DuplicateFingerprintException(job.Fingerprint);
+            }
+
             throw new DuplicateJobException(job.Posting.Source, job.Posting.SourceId);
         }
 

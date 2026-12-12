@@ -7,4 +7,5 @@ public enum ProcessOutcome
     AlreadySeen,
     AlertRetried,
     Duplicate,
+    DuplicateAlerted,
 }

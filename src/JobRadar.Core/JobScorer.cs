@@ -11,7 +11,9 @@ public sealed class JobScorer(FilterOptions options)
     {
         var text = job.Title + "\n" + job.Description;
 
-        var excluded = options.Exclude.FirstOrDefault(k => KeywordMatcher.Contains(text, k));
+        // Exclude names a job type (Werkstudent, Ausbildung...), which is in the title. Descriptions use the same words
+        // in ordinary requirement lines ("oder vergleichbare Ausbildung"), so they are not checked.
+        var excluded = options.Exclude.FirstOrDefault(k => KeywordMatcher.Contains(job.Title, k));
         if (excluded is not null)
         {
             return NoMatch($"excluded: {excluded}");

@@ -10,6 +10,14 @@ public sealed class InMemoryJobRepository : IJobRepository
 
     public Func<NewJob, Exception?>? FailAdd { get; set; }
 
+    /// <summary>Inserts a row as if another worker had written it.</summary>
+    public StoredJob Seed(string source, string sourceId, string fingerprint, bool isMatch)
+    {
+        var row = new StoredJob(_rows.Count + 1, source, sourceId, fingerprint, isMatch, null, null);
+        _rows.Add(row);
+        return row;
+    }
+
     public Task<bool> ExistsAsync(string source, string sourceId, CancellationToken ct) =>
         Task.FromResult(_rows.Any(r => r.Source == source && r.SourceId == sourceId));
 
@@ -29,6 +37,11 @@ public sealed class InMemoryJobRepository : IJobRepository
         if (_rows.Any(r => r.Source == job.Posting.Source && r.SourceId == job.Posting.SourceId))
         {
             throw new DuplicateJobException(job.Posting.Source, job.Posting.SourceId);
+        }
+
+        if (job.DuplicateOfId is null && _rows.Any(r => r.Fingerprint == job.Fingerprint && r.DuplicateOfId is null))
+        {
+            throw new DuplicateFingerprintException(job.Fingerprint);
         }
 
         var row = new StoredJob(_rows.Count + 1, job.Posting.Source, job.Posting.SourceId, job.Fingerprint, job.Match.IsMatch, job.DuplicateOfId, null);

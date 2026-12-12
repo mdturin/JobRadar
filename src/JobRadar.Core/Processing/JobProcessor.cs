@@ -1,9 +1,26 @@
 namespace JobRadar.Core.Processing;
 
 /// <summary>Deduplicates, scores, stores and alerts one job. Safe to run more than once for the same job.</summary>
+/// <remarks>
+/// Jobs with the same fingerprint form a group led by one primary row. A group alerts at most once: through the
+/// primary when it matches, otherwise through the first matching duplicate, which then marks the primary as alerted.
+/// </remarks>
 public sealed class JobProcessor(IJobRepository repo, IAlertSender alerts, JobScorer scorer, TimeProvider time)
 {
     public async Task<ProcessOutcome> ProcessAsync(JobPosting job, CancellationToken ct)
+    {
+        try
+        {
+            return await ProcessOnceAsync(job, ct);
+        }
+        catch (DuplicateFingerprintException)
+        {
+            // Another worker stored the same job as primary a moment ago; the second pass files this one as its duplicate.
+            return await ProcessOnceAsync(job, ct);
+        }
+    }
+
+    private async Task<ProcessOutcome> ProcessOnceAsync(JobPosting job, CancellationToken ct)
     {
         var existing = await repo.FindAsync(job.Source, job.SourceId, ct);
         if (existing is not null)
@@ -27,7 +44,13 @@ public sealed class JobProcessor(IJobRepository repo, IAlertSender alerts, JobSc
 
         if (primary is not null)
         {
-            return ProcessOutcome.Duplicate;
+            if (!match.IsMatch || !GroupStillOwesAlert(primary))
+            {
+                return ProcessOutcome.Duplicate;
+            }
+
+            await AlertAsync(primary.Id, job, match, ct);
+            return ProcessOutcome.DuplicateAlerted;
         }
 
         if (!match.IsMatch)
@@ -41,19 +64,34 @@ public sealed class JobProcessor(IJobRepository repo, IAlertSender alerts, JobSc
 
     private async Task<ProcessOutcome> RetryAlertIfPendingAsync(StoredJob existing, JobPosting job, CancellationToken ct)
     {
-        if (!existing.IsMatch || existing.DuplicateOfId is not null || existing.AlertedAt is not null)
+        if (!existing.IsMatch || existing.AlertedAt is not null)
         {
             return ProcessOutcome.AlreadySeen;
         }
 
-        await AlertAsync(existing.Id, job, scorer.Score(job), ct);
+        if (existing.DuplicateOfId is null)
+        {
+            await AlertAsync(existing.Id, job, scorer.Score(job), ct);
+            return ProcessOutcome.AlertRetried;
+        }
+
+        var primary = await repo.FindPrimaryByFingerprintAsync(existing.Fingerprint, ct);
+        if (primary is null || !GroupStillOwesAlert(primary))
+        {
+            return ProcessOutcome.AlreadySeen;
+        }
+
+        await AlertAsync(primary.Id, job, scorer.Score(job), ct);
         return ProcessOutcome.AlertRetried;
     }
 
-    private async Task AlertAsync(long id, JobPosting job, MatchResult match, CancellationToken ct)
+    /// <summary>A matching primary owns its own alert; a non-matching one leaves it to the first matching duplicate.</summary>
+    private static bool GroupStillOwesAlert(StoredJob primary) => !primary.IsMatch && primary.AlertedAt is null;
+
+    private async Task AlertAsync(long markId, JobPosting job, MatchResult match, CancellationToken ct)
     {
         await alerts.SendAsync(new JobAlert(job.Title, job.Company, job.City, job.IsRemote, match.Score, match.Reasons, job.Url), ct);
-        await repo.MarkAlertedAsync(id, time.GetUtcNow(), ct);
+        await repo.MarkAlertedAsync(markId, time.GetUtcNow(), ct);
     }
 
     private NewJob ToNewJob(JobPosting job, string fingerprint, MatchResult match, long? duplicateOfId) =>

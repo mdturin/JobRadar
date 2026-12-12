@@ -108,4 +108,73 @@ public class JobProcessorTests
         Assert.Equal(ProcessOutcome.AlreadySeen, outcome);
         Assert.Empty(_alerts.Sent);
     }
+    private JobProcessor ProcessorWithThreshold(int threshold) =>
+        new(_repo, _alerts, new JobScorer(new FilterOptions { Must = [".NET"], Bonus = ["Azure"], Threshold = threshold }), new FakeTimeProvider(Now));
+
+    private static JobPosting Described(string source, string id, string? description) =>
+        new(source, id, "Senior .NET Developer", "ACME GmbH", "Berlin", false, description, null, new Uri($"https://example.com/{source}/{id}"));
+
+    [Fact]
+    public async Task Concurrent_primary_with_same_fingerprint_is_stored_as_duplicate()
+    {
+        var job = Job();
+        var fingerprint = JobFingerprint.Compute(job.Company, job.Title, job.City);
+        StoredJob? rival = null;
+        _repo.FailAdd = _ =>
+        {
+            // Another worker wins the race and stores the same job (other source) as primary first.
+            _repo.FailAdd = null;
+            rival = _repo.Seed("arbeitnow", "rival", fingerprint, isMatch: true);
+            return null;
+        };
+
+        var outcome = await _processor.ProcessAsync(job, CancellationToken.None);
+
+        Assert.Equal(ProcessOutcome.Duplicate, outcome);
+        Assert.Empty(_alerts.Sent);
+        Assert.Equal(rival!.Id, _repo.Rows.Single(r => r.Source == "ba").DuplicateOfId);
+    }
+
+    [Fact]
+    public async Task Matching_duplicate_alerts_when_primary_did_not_match()
+    {
+        var processor = ProcessorWithThreshold(60);
+        await processor.ProcessAsync(Described("ba", "1", null), CancellationToken.None);
+
+        var outcome = await processor.ProcessAsync(Described("arbeitnow", "x", "We use Azure."), CancellationToken.None);
+
+        Assert.Equal(ProcessOutcome.DuplicateAlerted, outcome);
+        var alert = Assert.Single(_alerts.Sent);
+        Assert.Equal(new Uri("https://example.com/arbeitnow/x"), alert.Url);
+        Assert.Equal(Now, _repo.Rows.Single(r => r.Source == "ba").AlertedAt);
+    }
+
+    [Fact]
+    public async Task Second_matching_duplicate_does_not_alert_again()
+    {
+        var processor = ProcessorWithThreshold(60);
+        await processor.ProcessAsync(Described("ba", "1", null), CancellationToken.None);
+        await processor.ProcessAsync(Described("arbeitnow", "x", "We use Azure."), CancellationToken.None);
+
+        var outcome = await processor.ProcessAsync(Described("other", "y", "Azure again."), CancellationToken.None);
+
+        Assert.Equal(ProcessOutcome.Duplicate, outcome);
+        Assert.Single(_alerts.Sent);
+    }
+
+    [Fact]
+    public async Task Matching_duplicate_alert_failure_is_retried()
+    {
+        var processor = ProcessorWithThreshold(60);
+        await processor.ProcessAsync(Described("ba", "1", null), CancellationToken.None);
+        _alerts.Fail = true;
+        await Assert.ThrowsAsync<HttpRequestException>(() => processor.ProcessAsync(Described("arbeitnow", "x", "We use Azure."), CancellationToken.None));
+
+        _alerts.Fail = false;
+        var retry = await processor.ProcessAsync(Described("arbeitnow", "x", "We use Azure."), CancellationToken.None);
+
+        Assert.Equal(ProcessOutcome.AlertRetried, retry);
+        Assert.Single(_alerts.Sent);
+        Assert.Equal(2, _repo.Rows.Count);
+    }
 }
