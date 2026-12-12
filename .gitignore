@@ -484,3 +484,6 @@ $RECYCLE.BIN/
 # superpowers workspace
 .superpowers/
 artifacts/
+
+# Azure Functions local settings (may hold secrets)
+local.settings.json

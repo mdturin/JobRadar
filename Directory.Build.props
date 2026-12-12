@@ -6,6 +6,7 @@
     <ImplicitUsings>enable</ImplicitUsings>
     <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
     <ManagePackageVersionsCentrally>true</ManagePackageVersionsCentrally>
+    <CentralPackageTransitivePinningEnabled>true</CentralPackageTransitivePinningEnabled>
     <Authors>Md. Mujahedul Azad</Authors>
     <Copyright>Copyright 2026 Md. Mujahedul Azad</Copyright>
     <IsPackable>false</IsPackable>
