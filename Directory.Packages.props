@@ -27,5 +27,6 @@
     <PackageVersion Include="Aspire.Hosting.SqlServer" Version="17.0.1" />
     <PackageVersion Include="Aspire.Hosting.Azure.Functions" Version="17.0.1" />
     <PackageVersion Include="Aspire.Hosting.Azure.Storage" Version="17.0.1" />
+    <PackageVersion Include="Aspire.Hosting.Testing" Version="17.0.1" />
   </ItemGroup>
 </Project>

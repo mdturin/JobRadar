@@ -18,4 +18,26 @@ jobs:
       - name: Build
         run: dotnet build JobRadar.slnx -c Release
       - name: Unit tests
-        run: dotnet test --solution JobRadar.slnx -c Release --no-build
+        run: |
+          dotnet test --project tests/JobRadar.Core.Tests -c Release --no-build
+          dotnet test --project tests/JobRadar.Sources.Tests -c Release --no-build
+          dotnet test --project tests/JobRadar.Functions.Tests -c Release --no-build
+
+  # Needs Docker (SQL Server, Azurite) and Azure Functions Core Tools. Never calls the real job APIs.
+  integration:
+    needs: build-test
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Install Azure Functions Core Tools
+        run: npm i -g azure-functions-core-tools@4
+      - name: Repository tests (SQL Server container)
+        run: dotnet test --project tests/JobRadar.Data.Tests
+      - name: End-to-end pipeline test (Aspire)
+        run: dotnet test --project tests/JobRadar.IntegrationTests

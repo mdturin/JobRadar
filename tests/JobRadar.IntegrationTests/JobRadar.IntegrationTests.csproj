@@ -1,0 +1,17 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="xunit.v3" />
+    <PackageReference Include="Aspire.Hosting.Testing" />
+    <PackageReference Include="Aspire.Azure.Storage.Queues" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\JobRadar.AppHost\JobRadar.AppHost.csproj" />
+    <ProjectReference Include="..\..\src\JobRadar.Data\JobRadar.Data.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <Using Include="Xunit" />
+  </ItemGroup>
+</Project>

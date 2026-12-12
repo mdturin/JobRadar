@@ -1,12 +1,19 @@
+using Microsoft.Extensions.Configuration;
+
 // Path-based project references: a Microsoft.NET.Sdk AppHost gets no generated Projects.* types in Aspire 17
 // (see docs/spike-notes.md).
 const string DefaultFetchSchedule = "0 0 5 * * *";
 
 var builder = DistributedApplication.CreateBuilder(args);
 
-var db = builder.AddSqlServer("sql")
-    .WithDataVolume()
-    .AddDatabase("jobradar");
+// The end-to-end test sets Radar:UseDataVolume=false, so its rows never land in the local dev database.
+var sql = builder.AddSqlServer("sql");
+if (builder.Configuration.GetValue("Radar:UseDataVolume", defaultValue: true))
+{
+    sql.WithDataVolume();
+}
+
+var db = sql.AddDatabase("jobradar");
 
 var storage = builder.AddAzureStorage("storage").RunAsEmulator();
 var queues = storage.AddQueues("queues");

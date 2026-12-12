@@ -12,6 +12,7 @@
     <Project Path="tests/JobRadar.Core.Tests/JobRadar.Core.Tests.csproj" />
     <Project Path="tests/JobRadar.Data.Tests/JobRadar.Data.Tests.csproj" />
     <Project Path="tests/JobRadar.Functions.Tests/JobRadar.Functions.Tests.csproj" />
+    <Project Path="tests/JobRadar.IntegrationTests/JobRadar.IntegrationTests.csproj" />
     <Project Path="tests/JobRadar.Sources.Tests/JobRadar.Sources.Tests.csproj" />
   </Folder>
 </Solution>

@@ -1,0 +1,84 @@
+using System.Reflection;
+using System.Text.Json;
+using Aspire.Hosting;
+using Aspire.Hosting.ApplicationModel;
+using Aspire.Hosting.Testing;
+using Azure.Storage.Queues;
+using JobRadar.Core;
+using JobRadar.Data;
+using Microsoft.EntityFrameworkCore;
+
+namespace JobRadar.IntegrationTests;
+
+/// <summary>
+/// Runs the whole AppHost (SQL Server, Azurite, migrations, Functions) and drives it through the queue.
+/// Needs Docker and Azure Functions Core Tools. Never calls the real job APIs: the timer is pushed to 1 January.
+/// </summary>
+public class PipelineTests
+{
+    private static readonly TimeSpan StartupTimeout = TimeSpan.FromMinutes(5);
+    private static readonly TimeSpan PipelineTimeout = TimeSpan.FromSeconds(60);
+    private static readonly JsonSerializerOptions QueueJson = new(JsonSerializerDefaults.Web);
+
+    [Fact]
+    public async Task Queue_message_flows_to_database_and_duplicates_alert_once()
+    {
+        var ct = TestContext.Current.CancellationToken;
+        var appHostEntryPoint = Assembly.Load("JobRadar.AppHost").EntryPoint!.DeclaringType!;
+        var builder = await DistributedApplicationTestingBuilder.CreateAsync(
+            appHostEntryPoint,
+            ["Radar:FetchSchedule=0 0 0 1 1 *", "Radar:UseDataVolume=false"],
+            ct);
+        await using var app = await builder.BuildAsync(ct);
+
+        using var startup = CancellationTokenSource.CreateLinkedTokenSource(ct);
+        startup.CancelAfter(StartupTimeout);
+        await app.StartAsync(startup.Token);
+        await app.ResourceNotifications.WaitForResourceAsync("functions", KnownResourceStates.Running, startup.Token);
+
+        var run = Guid.NewGuid().ToString("N")[..8];
+        var matchA = new JobPosting("ba", $"e2e-{run}-a", "Senior .NET Developer (English, Azure)", $"E2E {run} GmbH", "Berlin", false, null, new DateOnly(2026, 12, 12), new Uri($"https://example.com/{run}/a"));
+        var nonMatchB = new JobPosting("ba", $"e2e-{run}-b", "Java Developer", $"E2E {run} GmbH", "Berlin", false, null, new DateOnly(2026, 12, 12), new Uri($"https://example.com/{run}/b"));
+
+        var queue = new QueueClient(await app.GetConnectionStringAsync("queues", ct), "raw-jobs");
+        await queue.CreateIfNotExistsAsync(cancellationToken: ct);
+        foreach (var job in new[] { matchA, matchA, nonMatchB })
+        {
+            await queue.SendMessageAsync(JsonSerializer.Serialize(job, QueueJson), ct);
+        }
+
+        var options = new DbContextOptionsBuilder<JobRadarDbContext>().UseSqlServer(await app.GetConnectionStringAsync("jobradar", ct)).Options;
+        var rows = await PollAsync(options, run, expected: 2, ct);
+
+        Assert.Equal(2, rows.Count);
+        var a = Assert.Single(rows, r => r.SourceId == matchA.SourceId);
+        Assert.True(a.IsMatch);
+        Assert.NotNull(a.AlertedAt);
+        var b = Assert.Single(rows, r => r.SourceId == nonMatchB.SourceId);
+        Assert.False(b.IsMatch);
+        Assert.Null(b.AlertedAt);
+    }
+
+    private static async Task<List<JobEntity>> PollAsync(DbContextOptions<JobRadarDbContext> options, string run, int expected, CancellationToken ct)
+    {
+        var deadline = DateTimeOffset.UtcNow + PipelineTimeout;
+        List<JobEntity> rows = [];
+        while (DateTimeOffset.UtcNow < deadline)
+        {
+            await using var db = new JobRadarDbContext(options);
+            rows = await db.Jobs.AsNoTracking().Where(j => j.SourceId.StartsWith($"e2e-{run}-")).ToListAsync(ct);
+            var matchAlerted = rows.Any(r => r.IsMatch && r.AlertedAt is not null);
+            if (rows.Count >= expected && matchAlerted)
+            {
+                // Give a late duplicate the chance to show up as a third row before asserting.
+                await Task.Delay(TimeSpan.FromSeconds(3), ct);
+                await using var again = new JobRadarDbContext(options);
+                return await again.Jobs.AsNoTracking().Where(j => j.SourceId.StartsWith($"e2e-{run}-")).ToListAsync(ct);
+            }
+
+            await Task.Delay(TimeSpan.FromSeconds(1), ct);
+        }
+
+        return rows;
+    }
+}
