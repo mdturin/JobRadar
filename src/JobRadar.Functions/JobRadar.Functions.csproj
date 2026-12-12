@@ -9,15 +9,18 @@
     <PackageReference Include="Microsoft.Azure.Functions.Worker.Extensions.Storage.Queues" />
     <PackageReference Include="Microsoft.Azure.Functions.Worker.Extensions.Timer" />
     <PackageReference Include="Aspire.Azure.Storage.Queues" />
+    <PackageReference Include="Aspire.Microsoft.EntityFrameworkCore.SqlServer" />
     <PackageReference Include="Microsoft.Extensions.Http" />
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="..\JobRadar.Core\JobRadar.Core.csproj" />
     <ProjectReference Include="..\JobRadar.Sources\JobRadar.Sources.csproj" />
     <ProjectReference Include="..\JobRadar.Data\JobRadar.Data.csproj" />
+    <ProjectReference Include="..\JobRadar.ServiceDefaults\JobRadar.ServiceDefaults.csproj" />
   </ItemGroup>
   <ItemGroup>
     <None Update="host.json" CopyToOutputDirectory="PreserveNewest" />
+    <None Update="appsettings.json" CopyToOutputDirectory="PreserveNewest" />
     <None Update="local.settings.json" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="Never" />
   </ItemGroup>
 </Project>

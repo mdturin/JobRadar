@@ -1,0 +1,5 @@
+# ADR 0001: Azure Storage Queue over Service Bus
+
+**Status:** accepted, 12 Dec 2026
+
+The fetch function hands each new job to the processor through a queue. The volume is small: one run a day, a few hundred messages at most. The project also has a hard budget of €5 a month. Storage Queues cost fractions of a cent at this volume, and use the storage account (Azurite locally) that the Azure Functions host already needs, so there is nothing extra to provision. They also give the two things the pipeline relies on: at-least-once delivery, and a poison queue after `maxDequeueCount` (5) failed attempts. Service Bus would add topics, sessions, ordering, duplicate detection and dead-letter tooling, but none of them is needed. There is one consumer, order does not matter, and duplicates are handled by the processor itself: a unique index on `(Source, SourceId)` plus an idempotent alert step. It would also be a second resource to provision, secure and pay for. If the system ever needs pub/sub to several consumers or larger messages, this decision should be revisited.

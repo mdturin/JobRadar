@@ -8,8 +8,12 @@ namespace JobRadar.Functions.Queueing;
 /// <summary>Puts jobs on the <c>raw-jobs</c> Storage queue as plain JSON (host.json sets messageEncoding to none).</summary>
 public sealed class StorageJobQueue(QueueServiceClient client) : IJobQueue
 {
-    /// <summary>The queue message contract: web defaults (camelCase).</summary>
-    public static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web);
+    /// <summary>The queue message contract: web defaults (camelCase); a message missing a required field fails to parse.</summary>
+    public static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web)
+    {
+        RespectNullableAnnotations = true,
+        RespectRequiredConstructorParameters = true,
+    };
 
     private readonly QueueClient _queue = client.GetQueueClient(QueueNames.RawJobs);
     private readonly SemaphoreSlim _createLock = new(1, 1);

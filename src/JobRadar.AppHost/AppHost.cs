@@ -1,0 +1,41 @@
+// Path-based project references: a Microsoft.NET.Sdk AppHost gets no generated Projects.* types in Aspire 17
+// (see docs/spike-notes.md).
+const string DefaultFetchSchedule = "0 0 5 * * *";
+
+var builder = DistributedApplication.CreateBuilder(args);
+
+var db = builder.AddSqlServer("sql")
+    .WithDataVolume()
+    .AddDatabase("jobradar");
+
+var storage = builder.AddAzureStorage("storage").RunAsEmulator();
+var queues = storage.AddQueues("queues");
+
+var migrations = builder.AddDotnetProject("migrations", "../JobRadar.MigrationService/JobRadar.MigrationService.csproj")
+    .WithReference(db)
+    .WaitFor(db);
+
+// The timer's %Radar:FetchSchedule% is resolved by the Functions host, which never reads the worker's
+// appsettings.json, so the AppHost always passes the schedule (UTC cron).
+var functions = builder.AddAzureFunctionsProject("functions", "../JobRadar.Functions/JobRadar.Functions.csproj")
+    .WithHostStorage(storage)
+    .WithReference(db)
+    .WithReference(queues)
+    .WaitFor(storage)
+    .WaitForCompletion(migrations)
+    .WithEnvironment("Radar__FetchSchedule", builder.Configuration["Radar:FetchSchedule"] ?? DefaultFetchSchedule);
+
+// Telegram is optional. Without these AppHost user-secrets, alerts go to the log instead:
+//   dotnet user-secrets set Telegram:BotToken <token> --project src/JobRadar.AppHost
+//   dotnet user-secrets set Telegram:ChatId <chat-id> --project src/JobRadar.AppHost
+var botToken = builder.Configuration["Telegram:BotToken"];
+var chatId = builder.Configuration["Telegram:ChatId"];
+if (!string.IsNullOrWhiteSpace(botToken) && !string.IsNullOrWhiteSpace(chatId))
+{
+    var tokenParameter = builder.AddParameter("telegram-bot-token", botToken, secret: true);
+    functions
+        .WithEnvironment("Telegram__BotToken", tokenParameter)
+        .WithEnvironment("Telegram__ChatId", chatId);
+}
+
+builder.Build().Run();

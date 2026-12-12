@@ -1,9 +1,11 @@
 <Solution>
   <Folder Name="/src/">
+    <Project Path="src/JobRadar.AppHost/JobRadar.AppHost.csproj" />
     <Project Path="src/JobRadar.Core/JobRadar.Core.csproj" />
     <Project Path="src/JobRadar.Data/JobRadar.Data.csproj" />
     <Project Path="src/JobRadar.Functions/JobRadar.Functions.csproj" />
     <Project Path="src/JobRadar.MigrationService/JobRadar.MigrationService.csproj" />
+    <Project Path="src/JobRadar.ServiceDefaults/JobRadar.ServiceDefaults.csproj" />
     <Project Path="src/JobRadar.Sources/JobRadar.Sources.csproj" />
   </Folder>
   <Folder Name="/tests/">

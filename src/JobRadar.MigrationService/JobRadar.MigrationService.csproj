@@ -6,5 +6,6 @@
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="..\JobRadar.Data\JobRadar.Data.csproj" />
+    <ProjectReference Include="..\JobRadar.ServiceDefaults\JobRadar.ServiceDefaults.csproj" />
   </ItemGroup>
 </Project>

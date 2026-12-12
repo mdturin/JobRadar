@@ -4,7 +4,8 @@
   "extensions": {
     "queues": {
       "messageEncoding": "none",
-      "maxDequeueCount": 5
+      "maxDequeueCount": 5,
+      "batchSize": 4
     }
   }
 }
