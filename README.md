@@ -73,7 +73,7 @@ Defaults live in [`src/JobRadar.Functions/appsettings.json`](src/JobRadar.Functi
 | `Radar:Filters:Exclude` | `Werkstudent`, `Working Student`, `Praktikum`, `Internship`, `Ausbildung`, `Trainee` | Any of these in the title rejects the job |
 | `Radar:Filters:Cities` | empty (any city) | Allowed cities |
 | `Radar:Filters:AllowRemote` | `true` | Remote jobs pass the city filter |
-| `Radar:Filters:Threshold` | `60` | Minimum score for an alert (base score is 50) |
+| `Radar:Filters:Threshold` | `50` | Minimum score for an alert. Every job with a must keyword scores 50, so 50 alerts on all of them; raise it to 60 to require at least one bonus word |
 | `Radar:FetchSchedule` | `0 0 5 * * *` | Timer cron |
 
 The schedule is in **UTC**: 05:00 UTC is 06:00 in Berlin in winter and 07:00 in summer. The Functions host reads it from its own settings, so the AppHost passes it as `Radar__FetchSchedule`; set `Radar:FetchSchedule` in the AppHost configuration to change it.

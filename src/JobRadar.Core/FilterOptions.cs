@@ -8,5 +8,5 @@ public sealed class FilterOptions
     public string[] Exclude { get; set; } = [];
     public string[] Cities { get; set; } = [];
     public bool AllowRemote { get; set; } = true;
-    public int Threshold { get; set; } = 60;
+    public int Threshold { get; set; } = 50;
 }
