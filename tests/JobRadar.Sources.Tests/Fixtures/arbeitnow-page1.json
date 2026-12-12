@@ -1,0 +1,62 @@
+{
+ "data": [
+  {
+   "slug": "synthetic-senior-net-developer-berlin-123",
+   "company_name": "Example Software GmbH",
+   "title": "Senior .NET Developer (m/w/d)",
+   "description": "<p>We build cloud services with <strong>C#</strong>, ASP.NET Core and Azure.</p><p>Our team works in English &amp; you will own backend APIs.</p>",
+   "remote": false,
+   "url": "https://www.arbeitnow.com/jobs/companies/example-software/synthetic-senior-net-developer-berlin-123",
+   "tags": [
+    "Software Development",
+    "C#"
+   ],
+   "job_types": [
+    "Full Time"
+   ],
+   "location": "Berlin, Germany",
+   "created_at": 1797050000
+  },
+  {
+   "slug": "medior-senior-social-advertising-consultant-dongen-116324",
+   "company_name": "Follo",
+   "title": "Medior / Senior Social Advertising Consultant",
+   "description": "<p class=\"font-claude-response-body break-words whitespace-normal\"><span style=\"color:#121317\">Wij zijn geen traditioneel bureau, maar een award-winning, data-driven performance marketing powerhouse met 150 specialisten. Wij zien social niet als een los kanaal, maar als een van de plekken waar merken daadwerkelijk ontdekt worden. Als Social Advertising Consultant bij Follo draai je de paid social van ambitieuze merken als Hunkemöller, MediaMarkt en Allianz Direct, in een land",
+   "remote": false,
+   "url": "https://www.arbeitnow.nl/jobs/companies/follo/medior-senior-social-advertising-consultant-dongen-116324",
+   "tags": [],
+   "job_types": [
+    "Experienced",
+    "fulltime fixed term"
+   ],
+   "location": "Dongen, Noord-Brabant, Nederland",
+   "created_at": 1797057117
+  },
+  {
+   "slug": "seo-geo-manager-nutrition-science-all-genders-berlin-108245",
+   "company_name": "Sunday Natural",
+   "title": "SEO / GEO Manager - Nutrition & Science (all genders)",
+   "description": "<h2><strong>Your role</strong></h2><p style=\"min-height:1.5em\">We are looking for a passionate <strong>SEO / GEO Manager (all genders)</strong> with a flair for writing and a background in nutritional science to join our team in Berlin and share our passion for health. If you have a strong eye for copy and visuals, are passionate about nutrition, sports, vitamins, longevity, or women’s health, and bring initial experience with AI tools and SEO, you’ve come to the right place!",
+   "remote": false,
+   "url": "https://www.arbeitnow.com/jobs/companies/sunday-natural/seo-geo-manager-nutrition-science-all-genders-berlin-108245",
+   "tags": [
+    "Marketing"
+   ],
+   "job_types": [
+    "Full Time"
+   ],
+   "location": "Berlin",
+   "created_at": 1797057614
+  }
+ ],
+ "links": {
+  "first": "https://www.arbeitnow.com/api/job-board-api?page=1",
+  "last": null,
+  "prev": null,
+  "next": "https://www.arbeitnow.com/api/job-board-api?page=2"
+ },
+ "meta": {
+  "current_page": 1,
+  "per_page": 300
+ }
+}

@@ -1,0 +1,133 @@
+{
+ "ergebnisliste": [
+  {
+   "stellenangebotsart": "ARBEIT",
+   "stellenangebotsTitel": "Softwareentwickler C# / .NET (m/w/d)",
+   "quereinstiegGeeignet": false,
+   "arbeitszeitVollzeit": true,
+   "eintrittszeitraum": {
+    "von": "2026-12-11"
+   },
+   "verguetungsangabe": "JAHRESGEHALT",
+   "artDerVerguetung": "GEHALTSSPANNE",
+   "gehaltsspanneVon": 47900.0,
+   "gehaltsspanneBis": 62100.0,
+   "vertragsdauer": "KEINE_ANGABE",
+   "istGeringfuegigeBeschaeftigung": false,
+   "stellenlokationen": [
+    {
+     "adresse": {
+      "plz": "30655",
+      "ort": "Hannover",
+      "region": "NIEDERSACHSEN",
+      "land": "DEUTSCHLAND"
+     },
+     "breite": 52.400605278001,
+     "laenge": 9.804165156
+    }
+   ],
+   "chiffrenummer": "VA80-36942-H",
+   "veroeffentlichungszeitraum": {
+    "von": "2026-12-11"
+   },
+   "datumErsteVeroeffentlichung": "2026-12-11",
+   "aenderungsdatum": "2026-12-11T08:00:55.072",
+   "hauptberuf": "Softwareentwickler/in",
+   "firma": "FERCHAU GmbH Niederlassung Hannover",
+   "referenznummer": "12265-407431_JB5320693-S",
+   "alleBerufe": [
+    "Softwareentwickler/in"
+   ]
+  },
+  {
+   "stellenangebotsart": "ARBEIT",
+   "stellenangebotsTitel": "Softwareentwickler C# / .NET (m/w/d)",
+   "quereinstiegGeeignet": false,
+   "arbeitszeitVollzeit": true,
+   "eintrittszeitraum": {
+    "von": "2026-12-14"
+   },
+   "verguetungsangabe": "JAHRESGEHALT",
+   "artDerVerguetung": "GEHALTSSPANNE",
+   "gehaltsspanneVon": 55000.0,
+   "gehaltsspanneBis": 80000.0,
+   "vertragsdauer": "KEINE_ANGABE",
+   "istGeringfuegigeBeschaeftigung": false,
+   "stellenlokationen": [
+    {
+     "adresse": {
+      "plz": "64293",
+      "ort": "Darmstadt",
+      "region": "HESSEN",
+      "land": "DEUTSCHLAND"
+     },
+     "breite": 49.881841009,
+     "laenge": 8.631521171
+    }
+   ],
+   "chiffrenummer": "VA58-90756-DA",
+   "veroeffentlichungszeitraum": {
+    "von": "2026-12-11"
+   },
+   "datumErsteVeroeffentlichung": "2026-12-11",
+   "aenderungsdatum": "2026-12-11T16:32:31.813",
+   "hauptberuf": "Softwareentwickler/in",
+   "firma": "FERCHAU GmbH Niederlassung Darmstadt",
+   "referenznummer": "12265-532804_JB5320336-S",
+   "alleBerufe": [
+    "Softwareentwickler/in"
+   ]
+  },
+  {
+   "stellenangebotsart": "ARBEIT",
+   "stellenangebotsTitel": "Mitarbeiter (m/w/d) Qualitätssicherung – Lieferantenmanagement",
+   "arbeitszeitSchichtNachtWochenende": false,
+   "arbeitszeitTeilzeitAbend": false,
+   "arbeitszeitTeilzeitNachmittag": false,
+   "arbeitszeitTeilzeitVormittag": false,
+   "arbeitszeitTeilzeitFlexibel": false,
+   "arbeitszeitVollzeit": true,
+   "eintrittszeitraum": {
+    "von": "2026-12-11"
+   },
+   "verguetungsangabe": "JAHRESGEHALT",
+   "artDerVerguetung": "FESTGEHALT",
+   "festgehalt": 50000.0,
+   "vertragsdauer": "UNBEFRISTET",
+   "stellenlokationen": [
+    {
+     "adresse": {
+      "strasse": "Lutherstr.",
+      "hausnummer": "87",
+      "plz": "09126",
+      "ort": "Chemnitz, Sachsen",
+      "region": "SACHSEN",
+      "land": "DEUTSCHLAND"
+     },
+     "breite": 50.8198849,
+     "laenge": 12.9254255
+    }
+   ],
+   "homeofficemoeglich": true,
+   "homeofficetyp": "NACH_VEREINBARUNG",
+   "veroeffentlichungszeitraum": {
+    "von": "2026-12-11"
+   },
+   "datumErsteVeroeffentlichung": "2026-12-11",
+   "aenderungsdatum": "2026-12-11T12:42:39.392",
+   "hauptberuf": "Techniker/in - Maschinentechnik (Produktions- und Qualitätsmanagement)/Bachelor Professional in Technik",
+   "alternativBeruf1": "Qualitätsingenieur/in",
+   "alternativBeruf2": "Qualitätsmanager/in",
+   "firma": "ESKA Automotive GmbH",
+   "referenznummer": "10001-1004145240-S",
+   "alleBerufe": [
+    "Techniker/in - Maschinentechnik (Produktions- und Qualitätsmanagement)/Bachelor Professional in Technik",
+    "Qualitätsingenieur/in",
+    "Qualitätsmanager/in"
+   ]
+  }
+ ],
+ "maxErgebnisse": 3,
+ "page": 1,
+ "size": 100
+}
