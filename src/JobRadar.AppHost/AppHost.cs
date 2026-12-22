@@ -15,7 +15,15 @@ if (builder.Configuration.GetValue("Radar:UseDataVolume", defaultValue: true))
 
 var db = sql.AddDatabase("jobradar");
 
-var storage = builder.AddAzureStorage("storage").RunAsEmulator();
+// Set Radar:QueuePort to let a system outside this AppHost read the found-jobs queue on a fixed port.
+var queuePort = builder.Configuration.GetValue<int?>("Radar:QueuePort");
+var storage = builder.AddAzureStorage("storage").RunAsEmulator(emulator =>
+{
+    if (queuePort is { } port)
+    {
+        emulator.WithQueuePort(port);
+    }
+});
 var queues = storage.AddQueues("queues");
 
 var migrations = builder.AddDotnetProject("migrations", "../JobRadar.MigrationService/JobRadar.MigrationService.csproj")
@@ -30,7 +38,8 @@ var functions = builder.AddAzureFunctionsProject("functions", "../JobRadar.Funct
     .WithReference(queues)
     .WaitFor(storage)
     .WaitForCompletion(migrations)
-    .WithEnvironment("Radar__FetchSchedule", builder.Configuration["Radar:FetchSchedule"] ?? DefaultFetchSchedule);
+    .WithEnvironment("Radar__FetchSchedule", builder.Configuration["Radar:FetchSchedule"] ?? DefaultFetchSchedule)
+    .WithEnvironment("Radar__Feed__Enabled", builder.Configuration["Radar:Feed:Enabled"] ?? "false");
 
 // The companies whose boards are read are personal, so they live in AppHost user-secrets, never in the repo:
 //   dotnet user-secrets set Sources:Boards:Greenhouse:0 <board> --project src/JobRadar.AppHost
