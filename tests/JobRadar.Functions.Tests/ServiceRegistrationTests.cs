@@ -42,6 +42,24 @@ public class ServiceRegistrationTests
     }
 
     [Fact]
+    public void Each_configured_company_board_is_its_own_source()
+    {
+        using var provider = Build(new()
+        {
+            ["Sources:Boards:SmartRecruiters:0"] = "Example1",
+            ["Sources:Boards:Greenhouse:0"] = "example2",
+            ["Sources:Boards:Greenhouse:1"] = " ",
+            ["Sources:Boards:Greenhouse:2"] = "EXAMPLE2",
+            ["Sources:Boards:Ashby:0"] = "example3",
+            ["Sources:Boards:Teamtailor:0"] = "career.example.com",
+        });
+
+        Assert.Equal(
+            ["ba", "arbeitnow", "smartrecruiters:Example1", "greenhouse:example2", "ashby:example3", "teamtailor:career.example.com"],
+            provider.GetServices<IJobSource>().Select(s => s.Name));
+    }
+
+    [Fact]
     public void Scorer_uses_configured_filters()
     {
         using var provider = Build(new() { ["Radar:Filters:Must:0"] = "Rust", ["Radar:Filters:Threshold"] = "50" });
