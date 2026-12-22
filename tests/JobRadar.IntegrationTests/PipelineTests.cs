@@ -41,8 +41,8 @@ public class PipelineTests
         await app.ResourceNotifications.WaitForResourceAsync("functions", KnownResourceStates.Running, startup.Token);
 
         var run = Guid.NewGuid().ToString("N")[..8];
-        var matchA = new JobPosting("ba", $"e2e-{run}-a", "Senior .NET Developer (English, Azure)", $"E2E {run} GmbH", "Berlin", false, null, new DateOnly(2026, 12, 12), new Uri($"https://example.com/{run}/a"));
-        var nonMatchB = new JobPosting("ba", $"e2e-{run}-b", "Java Developer", $"E2E {run} GmbH", "Berlin", false, null, new DateOnly(2026, 12, 12), new Uri($"https://example.com/{run}/b"));
+        var matchA = new JobPosting("ba", $"e2e-{run}-a", "Senior .NET Developer (English, Azure)", $"E2E {run} GmbH", "Berlin", CountryCodes.Germany, false, null, new DateOnly(2026, 12, 12), new Uri($"https://example.com/{run}/a"));
+        var nonMatchB = new JobPosting("ba", $"e2e-{run}-b", "Java Developer", $"E2E {run} GmbH", "Berlin", CountryCodes.Germany, false, null, new DateOnly(2026, 12, 12), new Uri($"https://example.com/{run}/b"));
 
         // LoggingAlertSender writes one "Job alert" line per alert; count the ones for this run.
         var alertLines = new ConcurrentQueue<string>();

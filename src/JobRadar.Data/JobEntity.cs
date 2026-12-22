@@ -9,6 +9,7 @@ public sealed class JobEntity
     public string Title { get; set; } = string.Empty;
     public string Company { get; set; } = string.Empty;
     public string? City { get; set; }
+    public string? Country { get; set; }
     public bool IsRemote { get; set; }
     public string Url { get; set; } = string.Empty;
     public DateOnly? PostedOn { get; set; }

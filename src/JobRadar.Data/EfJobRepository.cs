@@ -64,6 +64,7 @@ public sealed class EfJobRepository(JobRadarDbContext db) : IJobRepository
         Title = job.Posting.Title,
         Company = job.Posting.Company,
         City = job.Posting.City,
+        Country = job.Posting.Country,
         IsRemote = job.Posting.IsRemote,
         Url = job.Posting.Url.AbsoluteUri,
         PostedOn = job.Posting.PostedOn,

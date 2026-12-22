@@ -44,6 +44,7 @@ public class ArbeitnowSourceTests
         Assert.Equal("Senior .NET Developer (m/w/d)", job.Title);
         Assert.Equal("Example Software GmbH", job.Company);
         Assert.Equal("Berlin, Germany", job.City);
+        Assert.Equal(CountryCodes.Germany, job.Country);
         Assert.False(job.IsRemote);
         Assert.Equal(new DateOnly(2026, 12, 12), job.PostedOn);
         Assert.Equal(new Uri("https://www.arbeitnow.com/jobs/companies/example-software/synthetic-senior-net-developer-berlin-123"), job.Url);

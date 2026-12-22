@@ -16,6 +16,7 @@ public sealed class BaJobsucheSource(HttpClient http, IOptions<BaJobsucheOptions
 {
     private const string ApiKey = "jobboerse-jobsuche";
     private const string UserAgent = "JobRadar/0.1";
+    private const string GermanyName = "DEUTSCHLAND";
     private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web);
 
     public string Name => "ba";
@@ -87,17 +88,21 @@ public sealed class BaJobsucheSource(HttpClient http, IOptions<BaJobsucheOptions
             ? date
             : (DateOnly?)null;
 
+        var address = job.Stellenlokationen?.FirstOrDefault()?.Adresse;
         return new JobPosting(
             "ba",
             job.Referenznummer,
             job.StellenangebotsTitel,
             job.Firma ?? string.Empty,
-            job.Stellenlokationen?.FirstOrDefault()?.Adresse?.Ort,
+            address?.Ort,
+            IsGermany(address?.Land) ? CountryCodes.Germany : null,
             job.Homeofficemoeglich == true,
             null,
             postedOn,
             new Uri($"https://www.arbeitsagentur.de/jobsuche/jobdetail/{Uri.EscapeDataString(job.Referenznummer)}"));
     }
+
+    private static bool IsGermany(string? land) => string.Equals(land, GermanyName, StringComparison.OrdinalIgnoreCase);
 
     private DateOnly Today() => DateOnly.FromDateTime(time.GetUtcNow().UtcDateTime);
 }

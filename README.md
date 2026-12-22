@@ -83,7 +83,7 @@ The schedule is in **UTC**: 05:00 UTC is 06:00 in Berlin in winter and 07:00 in 
 - **[BA Jobsuche](https://github.com/bundesAPI/jobsuche-api)** (Bundesagentur für Arbeit). The API is unofficial and documented by the bundesAPI community. Job Radar calls it once a day, pauses between pages and caps the number of pages. This project is not affiliated with or endorsed by the Bundesagentur für Arbeit.
 - **[Arbeitnow](https://www.arbeitnow.com)**, through its public job board API. Thanks to Arbeitnow for offering it.
 
-Job Radar stores job metadata only: title, company, city, link and the computed score. It stores no descriptions and no personal data.
+Job Radar stores job metadata only: title, company, city, country, link and the computed score. It stores no descriptions and no personal data.
 
 ## Tests
 

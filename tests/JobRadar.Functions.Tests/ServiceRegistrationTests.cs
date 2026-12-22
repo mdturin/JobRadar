@@ -45,7 +45,7 @@ public class ServiceRegistrationTests
     public void Scorer_uses_configured_filters()
     {
         using var provider = Build(new() { ["Radar:Filters:Must:0"] = "Rust", ["Radar:Filters:Threshold"] = "50" });
-        var job = new JobPosting("ba", "1", "Rust Engineer", "ACME", "Berlin", false, null, null, new Uri("https://example.com/1"));
+        var job = new JobPosting("ba", "1", "Rust Engineer", "ACME", "Berlin", CountryCodes.Germany, false, null, null, new Uri("https://example.com/1"));
 
         Assert.True(provider.GetRequiredService<JobScorer>().Score(job).IsMatch);
     }

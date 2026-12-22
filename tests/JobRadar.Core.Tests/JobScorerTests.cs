@@ -12,7 +12,7 @@ public class JobScorerTests
     };
 
     private static JobPosting Job(string title, string? city = "Berlin", bool remote = false, string? description = null) =>
-        new("test", "1", title, "ACME", city, remote, description, null, new Uri("https://example.com/1"));
+        new("test", "1", title, "ACME", city, CountryCodes.Germany, remote, description, null, new Uri("https://example.com/1"));
 
     [Fact]
     public void Excluded_keyword_wins()

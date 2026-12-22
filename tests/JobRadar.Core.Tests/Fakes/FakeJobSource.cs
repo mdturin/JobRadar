@@ -12,7 +12,7 @@ public sealed class FakeJobSource(string name, IEnumerable<string> ids, Exceptio
         foreach (var id in ids)
         {
             await Task.Yield();
-            yield return new JobPosting(name, id, $".NET job {id}", "ACME", "Berlin", false, null, null, new Uri($"https://example.com/{name}/{id}"));
+            yield return new JobPosting(name, id, $".NET job {id}", "ACME", "Berlin", CountryCodes.Germany, false, null, null, new Uri($"https://example.com/{name}/{id}"));
         }
 
         if (failAfter is not null)

@@ -19,7 +19,7 @@ public class JobProcessorTests
     }
 
     private static JobPosting Job(string source = "ba", string id = "1", string title = "Senior .NET Developer (m/w/d)", string company = "ACME GmbH") =>
-        new(source, id, title, company, "Berlin", false, null, new DateOnly(2026, 12, 12), new Uri($"https://example.com/{source}/{id}"));
+        new(source, id, title, company, "Berlin", CountryCodes.Germany, false, null, new DateOnly(2026, 12, 12), new Uri($"https://example.com/{source}/{id}"));
 
     [Fact]
     public async Task New_match_is_stored_then_alerted_once()
@@ -112,7 +112,7 @@ public class JobProcessorTests
         new(_repo, _alerts, new JobScorer(new FilterOptions { Must = [".NET"], Bonus = ["Azure"], Threshold = threshold }), new FakeTimeProvider(Now));
 
     private static JobPosting Described(string source, string id, string? description) =>
-        new(source, id, "Senior .NET Developer", "ACME GmbH", "Berlin", false, description, null, new Uri($"https://example.com/{source}/{id}"));
+        new(source, id, "Senior .NET Developer", "ACME GmbH", "Berlin", CountryCodes.Germany, false, description, null, new Uri($"https://example.com/{source}/{id}"));
 
     [Fact]
     public async Task Concurrent_primary_with_same_fingerprint_is_stored_as_duplicate()
