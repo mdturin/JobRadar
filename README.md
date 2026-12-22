@@ -96,7 +96,7 @@ Defaults live in [`src/JobRadar.Functions/appsettings.json`](src/JobRadar.Functi
 | `Radar:Filters:Threshold` | `50` | Minimum score for an alert. Every job with a must keyword scores 50, so 50 alerts on all of them; raise it to 60 to require at least one bonus word |
 | `Radar:FetchSchedule` | `0 0 5 * * *` | Timer cron |
 
-The schedule is in **UTC**: 05:00 UTC is 06:00 in Berlin in winter and 07:00 in summer. The Functions host reads it from its own settings, so the AppHost passes it as `Radar__FetchSchedule`; set `Radar:FetchSchedule` in the AppHost configuration to change it.
+On Azure the schedule is in **UTC** (on your own PC it follows the local time): 05:00 UTC is 06:00 in Berlin in winter and 07:00 in summer. The Functions host reads it from its own settings, so the AppHost passes it as `Radar__FetchSchedule`; set `Radar:FetchSchedule` in the AppHost configuration to change it.
 
 ## Data sources
 
