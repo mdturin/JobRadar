@@ -16,6 +16,9 @@ public sealed class SmartRecruitersSource(HttpClient http, string company, IRead
 {
     private const string SourceName = "smartrecruiters";
     private const int PageSize = 100;
+
+    /// <summary>Only a stop for a broken API. <see cref="JobSearch.MaxPagesPerKeyword"/> is meant for job sites and would cut a large company short.</summary>
+    private const int MaxPages = 50;
     private static readonly TimeSpan DetailDelay = TimeSpan.FromMilliseconds(200);
     private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web);
 
@@ -26,9 +29,10 @@ public sealed class SmartRecruitersSource(HttpClient http, string company, IRead
     public async IAsyncEnumerable<JobPosting> FetchAsync(JobSearch search, [EnumeratorCancellation] CancellationToken ct)
     {
         var seen = new HashSet<string>();
+        var unreadable = 0;
         foreach (var keyword in search.Keywords)
         {
-            await foreach (var summary in SearchAsync(keyword, search.MaxPagesPerKeyword, ct))
+            await foreach (var summary in SearchAsync(keyword, ct))
             {
                 if (string.IsNullOrWhiteSpace(summary.Id)
                     || !seen.Add(summary.Id)
@@ -38,18 +42,34 @@ public sealed class SmartRecruitersSource(HttpClient http, string company, IRead
                 }
 
                 await Task.Delay(DetailDelay, time, ct);
-                var detail = await GetDetailAsync(summary.Id, ct);
+                Posting? detail;
+                try
+                {
+                    detail = await GetDetailAsync(summary.Id, ct);
+                }
+                catch (Exception ex) when (ex is HttpRequestException or JsonException)
+                {
+                    unreadable++;
+                    continue;
+                }
+
                 if (detail is not null && ToBoardJob(detail).ToPosting(search.Keywords, countries) is { } posting)
                 {
                     yield return posting;
                 }
             }
         }
+
+        // Reported at the end, so one broken posting does not hide the ones after it.
+        if (unreadable > 0)
+        {
+            throw new HttpRequestException($"{unreadable} postings of {company} could not be read; the others were.");
+        }
     }
 
-    private async IAsyncEnumerable<Posting> SearchAsync(string keyword, int maxPages, [EnumeratorCancellation] CancellationToken ct)
+    private async IAsyncEnumerable<Posting> SearchAsync(string keyword, [EnumeratorCancellation] CancellationToken ct)
     {
-        for (var page = 0; page < maxPages; page++)
+        for (var page = 0; page < MaxPages; page++)
         {
             var url = new Uri($"{_postingsUrl}?q={Uri.EscapeDataString(keyword)}&limit={PageSize}&offset={page * PageSize}");
             var jobs = (await http.GetFromJsonAsync<PostingList>(url, Json, ct))?.Content ?? [];
@@ -82,7 +102,8 @@ public sealed class SmartRecruitersSource(HttpClient http, string company, IRead
         var sections = job.JobAd?.Sections;
         var html = string.Join(
             "<br>",
-            new[] { sections?.CompanyDescription, sections?.JobDescription, sections?.Qualifications, sections?.AdditionalInformation }
+            // The text about the company comes last, because a long description is cut at the end.
+            new[] { sections?.JobDescription, sections?.Qualifications, sections?.AdditionalInformation, sections?.CompanyDescription }
                 .Select(s => s?.Text)
                 .Where(text => !string.IsNullOrWhiteSpace(text)));
         return new BoardJob(

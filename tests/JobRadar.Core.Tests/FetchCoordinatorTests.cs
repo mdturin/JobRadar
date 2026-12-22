@@ -56,8 +56,19 @@ public class FetchCoordinatorTests
     [Fact]
     public async Task RunAsync_cancellation_is_not_swallowed()
     {
+        using var stop = new CancellationTokenSource();
+        await stop.CancelAsync();
         var cancelled = new FakeJobSource("a", ["1"], new OperationCanceledException());
 
-        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => Coordinator(cancelled).RunAsync(Search, CancellationToken.None));
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => Coordinator(cancelled).RunAsync(Search, stop.Token));
+    }
+
+    [Fact]
+    public async Task RunAsync_a_timeout_in_one_source_does_not_stop_the_others()
+    {
+        var results = await Coordinator(new FakeJobSource("a", [], new TaskCanceledException("timeout")), new FakeJobSource("b", ["1"])).RunAsync(Search, CancellationToken.None);
+
+        Assert.Equal("timeout", results[0].Error);
+        Assert.Equal("b", Assert.Single(_queue.Enqueued).Source);
     }
 }

@@ -29,6 +29,11 @@ public sealed class JobTechSource(HttpClient http) : IJobSource
                 var ads = (await http.GetFromJsonAsync<SearchResult>(url, Json, ct))?.Hits ?? [];
                 foreach (var ad in ads)
                 {
+                    if (IsAbroad(ad))
+                    {
+                        continue;
+                    }
+
                     // The API matches more loosely than the radar (synonyms, employer names), so the keyword check runs again.
                     if (ToBoardJob(ad).ToPosting(search.Keywords, [Sweden]) is { } posting)
                     {
@@ -44,6 +49,13 @@ public sealed class JobTechSource(HttpClient http) : IJobSource
         }
     }
 
+    private static bool IsAbroad(Ad ad) =>
+        ad.WorkplaceAddress?.Country is { Length: > 0 } country && CountryNames.ToCode(country) != Sweden;
+
+    /// <summary>The employer's own form when the ad has a usable link to it, else the ad.</summary>
+    private static string? ApplyLink(Ad ad) =>
+        ad.ApplicationDetails?.Url is { Length: <= BoardJob.MaxUrlLength } url && Uri.IsWellFormedUriString(url, UriKind.Absolute) ? url : ad.WebpageUrl;
+
     private static BoardJob ToBoardJob(Ad ad) =>
         new(
             SourceName,
@@ -56,7 +68,7 @@ public sealed class JobTechSource(HttpClient http) : IJobSource
             ad.Description?.Text ?? string.Empty,
             // Swedish local time without an offset. Only the date is used, so it must not be shifted.
             ad.PublicationDate is { } published ? new DateTimeOffset(published, TimeSpan.Zero) : null,
-            Uri.IsWellFormedUriString(ad.ApplicationDetails?.Url, UriKind.Absolute) ? ad.ApplicationDetails!.Url : ad.WebpageUrl);
+            ApplyLink(ad));
 
     private sealed record SearchResult(List<Ad>? Hits);
 

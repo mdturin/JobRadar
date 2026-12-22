@@ -14,6 +14,7 @@ namespace JobRadar.Sources.Boards;
 public sealed class TeamtailorSource(HttpClient http, string host, IReadOnlyList<string> countries) : IJobSource
 {
     private const string SourceName = "teamtailor";
+    private const int MaxPages = 50;
     private const string RemoteLocationType = "TELECOMMUTE";
     private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web);
 
@@ -21,15 +22,27 @@ public sealed class TeamtailorSource(HttpClient http, string host, IReadOnlyList
 
     public async IAsyncEnumerable<JobPosting> FetchAsync(JobSearch search, [EnumeratorCancellation] CancellationToken ct)
     {
-        var feed = await http.GetFromJsonAsync<TeamtailorFeed>(new Uri($"https://{host}/jobs.json"), Json, ct);
-        foreach (var item in feed?.Items ?? [])
+        Uri? next = new($"https://{host}/jobs.json");
+        for (var page = 0; next is not null && page < MaxPages; page++)
         {
-            if (ToBoardJob(item, feed?.Title).ToPosting(search.Keywords, countries) is { } posting)
+            var feed = await http.GetFromJsonAsync<TeamtailorFeed>(next, Json, ct);
+            foreach (var item in feed?.Items ?? [])
             {
-                yield return posting;
+                if (ToBoardJob(item, feed?.Title).ToPosting(search.Keywords, countries) is { } posting)
+                {
+                    yield return posting;
+                }
             }
+
+            next = NextPage(feed?.NextUrl);
         }
     }
+
+    /// <summary>The address comes from the feed, so it is only followed on the same site.</summary>
+    private Uri? NextPage(string? url) =>
+        Uri.TryCreate(url, UriKind.Absolute, out var next) && next.Scheme == Uri.UriSchemeHttps && next.Host.Equals(host, StringComparison.OrdinalIgnoreCase)
+            ? next
+            : null;
 
     private static BoardJob ToBoardJob(TeamtailorItem item, string? feedTitle) =>
         new(
@@ -45,7 +58,7 @@ public sealed class TeamtailorSource(HttpClient http, string host, IReadOnlyList
             item.DatePublished,
             item.Url);
 
-    private sealed record TeamtailorFeed(string? Title, List<TeamtailorItem>? Items);
+    private sealed record TeamtailorFeed(string? Title, List<TeamtailorItem>? Items, [property: JsonPropertyName("next_url")] string? NextUrl);
 
     private sealed record TeamtailorItem(
         string? Id,

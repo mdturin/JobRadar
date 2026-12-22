@@ -34,9 +34,10 @@ public class JobTechSourceTests
     [Theory]
     [InlineData("null")]
     [InlineData("\"mailto\"")]
+    [InlineData("LONG")]
     public async Task Without_a_usable_apply_link_the_ad_page_is_used(string applyUrl)
     {
-        var job = Assert.Single(await FetchAll(Source(Handler(Ad(applyUrl: applyUrl))), Search()));
+        var job = Assert.Single(await FetchAll(Source(Handler(Ad(applyUrl: applyUrl == "LONG" ? $"\"https://example.se/{new string('u', 1000)}\"" : applyUrl))), Search()));
 
         Assert.Equal(new Uri("https://arbetsformedlingen.se/platsbanken/annonser/1"), job.Url);
     }
@@ -56,7 +57,7 @@ public class JobTechSourceTests
     [Fact]
     public async Task Drops_loose_matches_and_jobs_outside_sweden()
     {
-        Assert.Empty(await FetchAll(Source(Handler(Ad(headline: "Java Utvecklare"), Ad(country: "Norge"), Ad(country: "Norway"))), Search()));
+        Assert.Empty(await FetchAll(Source(Handler(Ad(headline: "Java Utvecklare"), Ad(country: "Norge"), Ad(country: "Tyskland"))), Search()));
     }
 
     [Fact]
