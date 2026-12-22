@@ -32,6 +32,16 @@ var functions = builder.AddAzureFunctionsProject("functions", "../JobRadar.Funct
     .WaitForCompletion(migrations)
     .WithEnvironment("Radar__FetchSchedule", builder.Configuration["Radar:FetchSchedule"] ?? DefaultFetchSchedule);
 
+// The companies whose boards are read are personal, so they live in AppHost user-secrets, never in the repo:
+//   dotnet user-secrets set Sources:Boards:Greenhouse:0 <board> --project src/JobRadar.AppHost
+foreach (var (key, value) in builder.Configuration.GetSection("Sources:Boards").AsEnumerable())
+{
+    if (!string.IsNullOrWhiteSpace(value))
+    {
+        functions.WithEnvironment(key.Replace(":", "__", StringComparison.Ordinal), value);
+    }
+}
+
 // Telegram is optional. Without these AppHost user-secrets, alerts go to the log instead:
 //   dotnet user-secrets set Telegram:BotToken <token> --project src/JobRadar.AppHost
 //   dotnet user-secrets set Telegram:ChatId <chat-id> --project src/JobRadar.AppHost
