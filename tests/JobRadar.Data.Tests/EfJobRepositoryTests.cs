@@ -34,7 +34,7 @@ public class EfJobRepositoryTests(SqlServerFixture sql) : IClassFixture<SqlServe
 
     private static NewJob NewJob(string sourceId, string fingerprint, long? duplicateOf = null, bool isMatch = true) =>
         new(
-            new JobPosting("ba", sourceId, "Senior .NET Developer", "ACME GmbH", "Berlin", true, "ignored", new DateOnly(2026, 12, 12), new Uri($"https://example.com/{sourceId}")),
+            new JobPosting("ba", sourceId, "Senior .NET Developer", "ACME GmbH", "Berlin", CountryCodes.Germany, true, "ignored", new DateOnly(2026, 12, 12), new Uri($"https://example.com/{sourceId}")),
             fingerprint,
             new MatchResult(isMatch, 70, ["must: .NET"]),
             true,
@@ -63,6 +63,7 @@ public class EfJobRepositoryTests(SqlServerFixture sql) : IClassFixture<SqlServe
         Assert.Equal("Senior .NET Developer", entity.Title);
         Assert.Equal("ACME GmbH", entity.Company);
         Assert.Equal("Berlin", entity.City);
+        Assert.Equal(CountryCodes.Germany, entity.Country);
         Assert.True(entity.IsRemote);
         Assert.Equal(new DateOnly(2026, 12, 12), entity.PostedOn);
         Assert.Equal(SeenAt, entity.FirstSeenAt);

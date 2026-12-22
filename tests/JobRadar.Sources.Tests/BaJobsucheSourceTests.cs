@@ -50,6 +50,7 @@ public class BaJobsucheSourceTests
                 "Softwareentwickler C# / .NET (m/w/d)",
                 "FERCHAU GmbH Niederlassung Hannover",
                 "Hannover",
+                CountryCodes.Germany,
                 false,
                 null,
                 new DateOnly(2026, 12, 11),
@@ -58,6 +59,21 @@ public class BaJobsucheSourceTests
         Assert.True(jobs[2].IsRemote);
         Assert.Equal("Chemnitz, Sachsen", jobs[2].City);
         Assert.Equal("ESKA Automotive GmbH", jobs[2].Company);
+    }
+
+    [Theory]
+    [InlineData("\"DEUTSCHLAND\"", CountryCodes.Germany)]
+    [InlineData("\"Deutschland\"", CountryCodes.Germany)]
+    [InlineData("\"ÖSTERREICH\"", null)]
+    [InlineData("null", null)]
+    public async Task Ba_country_is_set_only_when_the_address_says_germany(string land, string? expected)
+    {
+        var body = """{"ergebnisliste":[{"referenznummer":"1","stellenangebotsTitel":".NET","stellenlokationen":[{"adresse":{"ort":"X","land":LAND}}]}]}""".Replace("LAND", land, StringComparison.Ordinal);
+        var handler = new StubHttpHandler(_ => StubHttpHandler.Json(body));
+
+        var job = Assert.Single(await FetchAll(Source(handler), Search(".NET")));
+
+        Assert.Equal(expected, job.Country);
     }
 
     [Fact]

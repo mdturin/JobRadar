@@ -3,7 +3,7 @@ namespace JobRadar.Core.Tests;
 public class LanguageHintsTests
 {
     private static JobPosting Job(string title, string? description) =>
-        new("test", "1", title, "ACME", "Berlin", false, description, null, new Uri("https://example.com/1"));
+        new("test", "1", title, "ACME", "Berlin", CountryCodes.Germany, false, description, null, new Uri("https://example.com/1"));
 
     [Fact]
     public void English_description_is_friendly()

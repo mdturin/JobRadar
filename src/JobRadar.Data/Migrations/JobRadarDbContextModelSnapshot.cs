@@ -42,6 +42,12 @@ namespace JobRadar.Data.Migrations
                         .HasMaxLength(300)
                         .HasColumnType("nvarchar(300)");
 
+                    b.Property<string>("Country")
+                        .HasMaxLength(2)
+                        .IsUnicode(false)
+                        .HasColumnType("char(2)")
+                        .IsFixedLength();
+
                     b.Property<long?>("DuplicateOfId")
                         .HasColumnType("bigint");
 

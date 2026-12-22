@@ -102,6 +102,6 @@ public sealed class ArbeitnowSource(HttpClient http, IOptions<ArbeitnowOptions> 
             return null;
         }
 
-        return new JobPosting("arbeitnow", job.Slug, job.Title, job.CompanyName ?? string.Empty, job.Location!.Trim(), job.Remote, description, postedOn, url);
+        return new JobPosting("arbeitnow", job.Slug, job.Title, job.CompanyName ?? string.Empty, job.Location!.Trim(), CountryCodes.Germany, job.Remote, description, postedOn, url);
     }
 }

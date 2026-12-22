@@ -23,6 +23,7 @@ public sealed class JobRadarDbContext(DbContextOptions<JobRadarDbContext> option
             job.Property(j => j.Title).HasMaxLength(400).IsRequired();
             job.Property(j => j.Company).HasMaxLength(300).IsRequired();
             job.Property(j => j.City).HasMaxLength(200);
+            job.Property(j => j.Country).HasMaxLength(2).IsFixedLength().IsUnicode(false);
             job.Property(j => j.Url).HasMaxLength(1000).IsRequired();
             job.HasOne(j => j.DuplicateOf).WithMany().HasForeignKey(j => j.DuplicateOfId).OnDelete(DeleteBehavior.NoAction);
             job.HasMany(j => j.Skills).WithOne().HasForeignKey(s => s.JobId).OnDelete(DeleteBehavior.Cascade);

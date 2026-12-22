@@ -14,4 +14,4 @@ internal sealed record BaJob(
 
 internal sealed record BaLocation(BaAddress? Adresse);
 
-internal sealed record BaAddress(string? Ort);
+internal sealed record BaAddress(string? Ort, string? Land);

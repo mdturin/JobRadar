@@ -18,7 +18,7 @@ public class FetchCoordinatorTests
     [Fact]
     public async Task RunAsync_enqueues_only_unknown_jobs()
     {
-        var known = new JobPosting("ba", "1", ".NET", "ACME", "Berlin", false, null, null, new Uri("https://example.com/1"));
+        var known = new JobPosting("ba", "1", ".NET", "ACME", "Berlin", CountryCodes.Germany, false, null, null, new Uri("https://example.com/1"));
         await _repo.AddAsync(new NewJob(known, "fp", new MatchResult(false, 0, []), false, new HashSet<string>(), null, DateTimeOffset.UnixEpoch), CancellationToken.None);
 
         var results = await Coordinator(new FakeJobSource("ba", ["1", "2", "3"])).RunAsync(Search, CancellationToken.None);
