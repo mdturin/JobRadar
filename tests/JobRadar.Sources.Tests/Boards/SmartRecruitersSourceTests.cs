@@ -38,7 +38,7 @@ public class SmartRecruitersSourceTests
         Assert.Equal(
             new JobPosting(
                 "smartrecruiters", "1", "Senior Engineer", "Example Ltd", "London", "GB", false,
-                "About us\nC# work\n.NET", new DateOnly(2026, 12, 14), new Uri("https://jobs.smartrecruiters.com/Example/1")),
+                "C# work\n.NET\nAbout us", new DateOnly(2026, 12, 14), new Uri("https://jobs.smartrecruiters.com/Example/1")),
             job);
     }
 
@@ -71,13 +71,32 @@ public class SmartRecruitersSourceTests
     }
 
     [Fact]
-    public async Task Full_pages_are_followed_up_to_the_page_cap()
+    public async Task Full_pages_are_followed_past_the_search_limit_but_not_for_ever()
     {
         var fullPage = string.Join(',', Enumerable.Range(1, 100).Select(i => Summary(i.ToString(System.Globalization.CultureInfo.InvariantCulture), "br")));
         var handler = Handler(fullPage);
 
         await FetchAll(Source(handler), new JobSearch([".NET"], new DateOnly(2026, 12, 22), 2));
 
-        Assert.Equal(["0", "100"], handler.Requests.Select(r => HttpUtility.ParseQueryString(r.RequestUri!.Query)["offset"]));
+        Assert.Equal(50, handler.Requests.Count);
+        Assert.Equal("4900", HttpUtility.ParseQueryString(handler.Requests[^1].RequestUri!.Query)["offset"]);
+    }
+
+    [Fact]
+    public async Task A_broken_posting_is_reported_after_the_others_were_read()
+    {
+        var handler = Handler($"{Summary("1")},{Summary("2")}", id => id == "1" ? new HttpResponseMessage(HttpStatusCode.InternalServerError) : StubHttpHandler.Json(Detail(id)));
+        var jobs = new List<JobPosting>();
+
+        var error = await Assert.ThrowsAsync<HttpRequestException>(async () =>
+        {
+            await foreach (var job in Source(handler).FetchAsync(Search, CancellationToken.None))
+            {
+                jobs.Add(job);
+            }
+        });
+
+        Assert.Equal("2", Assert.Single(jobs).SourceId);
+        Assert.Contains("1 postings", error.Message, StringComparison.Ordinal);
     }
 }
