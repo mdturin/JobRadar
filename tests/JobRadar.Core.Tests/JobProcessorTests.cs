@@ -10,12 +10,13 @@ public class JobProcessorTests
 
     private readonly InMemoryJobRepository _repo = new();
     private readonly RecordingAlertSender _alerts = new();
+    private readonly RecordingJobFeed _feed = new();
     private readonly JobProcessor _processor;
 
     public JobProcessorTests()
     {
         var scorer = new JobScorer(new FilterOptions { Must = [".NET"], Threshold = 50 });
-        _processor = new JobProcessor(_repo, _alerts, scorer, new FakeTimeProvider(Now));
+        _processor = new JobProcessor(_repo, _alerts, _feed, scorer, new FakeTimeProvider(Now));
     }
 
     private static JobPosting Job(string source = "ba", string id = "1", string title = "Senior .NET Developer (m/w/d)", string company = "ACME GmbH") =>
@@ -109,7 +110,7 @@ public class JobProcessorTests
         Assert.Empty(_alerts.Sent);
     }
     private JobProcessor ProcessorWithThreshold(int threshold) =>
-        new(_repo, _alerts, new JobScorer(new FilterOptions { Must = [".NET"], Bonus = ["Azure"], Threshold = threshold }), new FakeTimeProvider(Now));
+        new(_repo, _alerts, _feed, new JobScorer(new FilterOptions { Must = [".NET"], Bonus = ["Azure"], Threshold = threshold }), new FakeTimeProvider(Now));
 
     private static JobPosting Described(string source, string id, string? description) =>
         new(source, id, "Senior .NET Developer", "ACME GmbH", "Berlin", CountryCodes.Germany, false, description, null, new Uri($"https://example.com/{source}/{id}"));
@@ -176,5 +177,49 @@ public class JobProcessorTests
         Assert.Equal(ProcessOutcome.AlertRetried, retry);
         Assert.Single(_alerts.Sent);
         Assert.Equal(2, _repo.Rows.Count);
+    }
+
+    [Fact]
+    public async Task A_match_is_published_with_its_text_and_a_non_match_is_not()
+    {
+        await _processor.ProcessAsync(Described("ba", "1", "Full text"), CancellationToken.None);
+        await _processor.ProcessAsync(Job(id: "2", title: "Java Developer"), CancellationToken.None);
+
+        var found = Assert.Single(_feed.Published);
+        Assert.Equal("Full text", found.Posting.Description);
+        Assert.Equal(_repo.Rows[0].Fingerprint, found.Fingerprint);
+    }
+
+    [Fact]
+    public async Task The_same_job_from_a_second_source_is_published_too()
+    {
+        await _processor.ProcessAsync(Job("ba", "1"), CancellationToken.None);
+        await _processor.ProcessAsync(Job("greenhouse", "9"), CancellationToken.None);
+
+        Assert.Equal(["ba", "greenhouse"], _feed.Published.Select(f => f.Posting.Source));
+        Assert.Single(_feed.Published.Select(f => f.Fingerprint).Distinct());
+    }
+
+    [Fact]
+    public async Task A_job_already_stored_is_not_published_again()
+    {
+        await _processor.ProcessAsync(Job(), CancellationToken.None);
+        await _processor.ProcessAsync(Job(), CancellationToken.None);
+
+        Assert.Single(_feed.Published);
+    }
+
+    [Fact]
+    public async Task When_publishing_fails_the_job_is_not_stored_so_the_retry_publishes_it()
+    {
+        _feed.Fail = true;
+        await Assert.ThrowsAsync<InvalidOperationException>(() => _processor.ProcessAsync(Job(), CancellationToken.None));
+        Assert.Empty(_repo.Rows);
+
+        _feed.Fail = false;
+        await _processor.ProcessAsync(Job(), CancellationToken.None);
+
+        Assert.Single(_feed.Published);
+        Assert.Single(_repo.Rows);
     }
 }

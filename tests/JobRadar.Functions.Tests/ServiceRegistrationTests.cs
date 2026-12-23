@@ -60,6 +60,14 @@ public class ServiceRegistrationTests
     }
 
     [Fact]
+    public void Feed_is_off_by_default()
+    {
+        using var provider = Build([]);
+
+        Assert.IsType<NullJobFeed>(provider.GetRequiredService<IJobFeed>());
+    }
+
+    [Fact]
     public void Scorer_uses_configured_filters()
     {
         using var provider = Build(new() { ["Radar:Filters:Must:0"] = "Rust", ["Radar:Filters:Threshold"] = "50" });

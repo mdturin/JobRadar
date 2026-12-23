@@ -76,6 +76,10 @@ dotnet user-secrets set Sources:Boards:Teamtailor:0 career.example.com --project
 | `Sources:Boards:Ashby` | `{board}` from `jobs.ashbyhq.com/{board}` |
 | `Sources:Boards:Teamtailor` | the career site's host name |
 
+### Feed for another system (optional)
+
+With `Radar:Feed:Enabled=true` on the AppHost, every matching job goes, with its full text, to the `found-jobs` Storage queue. A job can arrive more than once, so the receiver must ignore repeats. `Radar:QueuePort` gives the local queue a fixed port.
+
 ## Configuration
 
 Defaults live in [`src/JobRadar.Functions/appsettings.json`](src/JobRadar.Functions/appsettings.json).

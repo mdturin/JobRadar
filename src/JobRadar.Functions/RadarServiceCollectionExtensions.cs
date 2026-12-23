@@ -56,6 +56,15 @@ public static class RadarServiceCollectionExtensions
         services.AddSingleton(sp => new JobScorer(sp.GetRequiredService<IOptions<FilterOptions>>().Value));
         services.AddScoped<IJobRepository, EfJobRepository>();
         services.AddSingleton<IJobQueue, StorageJobQueue>();
+        if (configuration.GetValue("Radar:Feed:Enabled", defaultValue: false))
+        {
+            services.AddSingleton<IJobFeed, StorageJobFeed>();
+        }
+        else
+        {
+            services.AddSingleton<IJobFeed, NullJobFeed>();
+        }
+
         services.AddScoped<JobProcessor>();
         services.AddScoped<FetchCoordinator>();
         return services;
