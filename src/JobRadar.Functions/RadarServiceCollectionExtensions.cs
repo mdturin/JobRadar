@@ -6,6 +6,7 @@ using JobRadar.Functions.Alerts;
 using JobRadar.Functions.Queueing;
 using JobRadar.Sources.Arbeitnow;
 using JobRadar.Sources.Ba;
+using JobRadar.Sources.Boards;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Options;
@@ -14,6 +15,8 @@ namespace JobRadar.Functions;
 
 public static class RadarServiceCollectionExtensions
 {
+    private const string BoardsHttpClient = "company-boards";
+
     /// <summary>
     /// Registers options, sources, the pipeline and the alert sender. The DbContext and the QueueServiceClient
     /// come from the Aspire client integrations in Program.cs.
@@ -32,6 +35,7 @@ public static class RadarServiceCollectionExtensions
         services.AddHttpClient<ArbeitnowSource>((sp, http) => http.BaseAddress = sp.GetRequiredService<IOptions<ArbeitnowOptions>>().Value.BaseAddress);
         services.AddTransient<IJobSource>(sp => sp.GetRequiredService<BaJobsucheSource>());
         services.AddTransient<IJobSource>(sp => sp.GetRequiredService<ArbeitnowSource>());
+        services.AddCompanyBoards(configuration.GetSection("Sources:Boards").Get<BoardOptions>() ?? new BoardOptions());
 
         // The bot token is part of the request path, so this client must not log request URIs.
         services.AddHttpClient<TelegramAlertSender>().RemoveAllLoggers();
@@ -46,5 +50,24 @@ public static class RadarServiceCollectionExtensions
         services.AddScoped<JobProcessor>();
         services.AddScoped<FetchCoordinator>();
         return services;
+    }
+
+    /// <summary>Registers one source per company, so a board that fails never stops the others.</summary>
+    private static void AddCompanyBoards(this IServiceCollection services, BoardOptions boards)
+    {
+        services.AddHttpClient(BoardsHttpClient, http => http.DefaultRequestHeaders.UserAgent.ParseAdd("JobRadar/0.1"));
+
+        AddEach(boards.SmartRecruiters, (sp, http, company) => new SmartRecruitersSource(http, company, boards.Countries, sp.GetRequiredService<TimeProvider>()));
+        AddEach(boards.Greenhouse, (_, http, board) => new GreenhouseSource(http, board, boards.Countries));
+        AddEach(boards.Ashby, (_, http, board) => new AshbySource(http, board, boards.Countries));
+        AddEach(boards.Teamtailor, (_, http, host) => new TeamtailorSource(http, host, boards.Countries));
+
+        void AddEach(IEnumerable<string> companies, Func<IServiceProvider, HttpClient, string, IJobSource> create)
+        {
+            foreach (var company in companies.Where(c => !string.IsNullOrWhiteSpace(c)).Select(c => c.Trim()).Distinct(StringComparer.OrdinalIgnoreCase))
+            {
+                services.AddTransient(sp => create(sp, sp.GetRequiredService<IHttpClientFactory>().CreateClient(BoardsHttpClient), company));
+            }
+        }
     }
 }
