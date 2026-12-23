@@ -5,7 +5,7 @@ namespace JobRadar.Core.Processing;
 /// Jobs with the same fingerprint form a group led by one primary row. A group alerts at most once: through the
 /// primary when it matches, otherwise through the first matching duplicate, which then marks the primary as alerted.
 /// </remarks>
-public sealed class JobProcessor(IJobRepository repo, IAlertSender alerts, JobScorer scorer, TimeProvider time)
+public sealed class JobProcessor(IJobRepository repo, IAlertSender alerts, IJobFeed feed, JobScorer scorer, TimeProvider time)
 {
     public async Task<ProcessOutcome> ProcessAsync(JobPosting job, CancellationToken ct)
     {
@@ -31,6 +31,13 @@ public sealed class JobProcessor(IJobRepository repo, IAlertSender alerts, JobSc
         var fingerprint = JobFingerprint.Compute(job.Company, job.Title, job.City);
         var match = scorer.Score(job);
         var primary = await repo.FindPrimaryByFingerprintAsync(fingerprint, ct);
+
+        if (match.IsMatch)
+        {
+            // Before storing: if the next step fails, the retry publishes again. The other order could lose the job.
+            // Duplicates go out too, because the second source may be the one with the direct apply link.
+            await feed.PublishAsync(new FoundJob(job, fingerprint), ct);
+        }
 
         StoredJob stored;
         try

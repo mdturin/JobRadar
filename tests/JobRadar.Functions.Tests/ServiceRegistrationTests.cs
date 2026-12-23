@@ -34,11 +34,11 @@ public class ServiceRegistrationTests
     }
 
     [Fact]
-    public void Both_sources_are_registered()
+    public void Public_job_sources_are_registered()
     {
         using var provider = Build([]);
 
-        Assert.Equal(["ba", "arbeitnow"], provider.GetServices<IJobSource>().Select(s => s.Name));
+        Assert.Equal(["ba", "arbeitnow", "jobtech"], provider.GetServices<IJobSource>().Select(s => s.Name));
     }
 
     [Fact]
@@ -55,8 +55,16 @@ public class ServiceRegistrationTests
         });
 
         Assert.Equal(
-            ["ba", "arbeitnow", "smartrecruiters:Example1", "greenhouse:example2", "ashby:example3", "teamtailor:career.example.com"],
+            ["ba", "arbeitnow", "jobtech", "smartrecruiters:Example1", "greenhouse:example2", "ashby:example3", "teamtailor:career.example.com"],
             provider.GetServices<IJobSource>().Select(s => s.Name));
+    }
+
+    [Fact]
+    public void Feed_is_off_by_default()
+    {
+        using var provider = Build([]);
+
+        Assert.IsType<NullJobFeed>(provider.GetRequiredService<IJobFeed>());
     }
 
     [Fact]

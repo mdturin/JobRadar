@@ -7,6 +7,7 @@ using JobRadar.Functions.Queueing;
 using JobRadar.Sources.Arbeitnow;
 using JobRadar.Sources.Ba;
 using JobRadar.Sources.Boards;
+using JobRadar.Sources.JobTech;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Options;
@@ -16,6 +17,7 @@ namespace JobRadar.Functions;
 public static class RadarServiceCollectionExtensions
 {
     private const string BoardsHttpClient = "company-boards";
+    private const string UserAgent = "JobRadar/0.1";
 
     /// <summary>
     /// Registers options, sources, the pipeline and the alert sender. The DbContext and the QueueServiceClient
@@ -27,14 +29,21 @@ public static class RadarServiceCollectionExtensions
         services.Configure<SearchOptions>(configuration.GetSection("Radar:Search"));
         services.Configure<BaJobsucheOptions>(configuration.GetSection("Sources:Ba"));
         services.Configure<ArbeitnowOptions>(configuration.GetSection("Sources:Arbeitnow"));
+        services.Configure<JobTechOptions>(configuration.GetSection("Sources:JobTech"));
         services.Configure<TelegramOptions>(configuration.GetSection("Telegram"));
 
         services.AddSingleton(TimeProvider.System);
 
         services.AddHttpClient<BaJobsucheSource>((sp, http) => http.BaseAddress = sp.GetRequiredService<IOptions<BaJobsucheOptions>>().Value.BaseAddress);
         services.AddHttpClient<ArbeitnowSource>((sp, http) => http.BaseAddress = sp.GetRequiredService<IOptions<ArbeitnowOptions>>().Value.BaseAddress);
+        services.AddHttpClient<JobTechSource>((sp, http) =>
+        {
+            http.BaseAddress = sp.GetRequiredService<IOptions<JobTechOptions>>().Value.BaseAddress;
+            http.DefaultRequestHeaders.UserAgent.ParseAdd(UserAgent);
+        });
         services.AddTransient<IJobSource>(sp => sp.GetRequiredService<BaJobsucheSource>());
         services.AddTransient<IJobSource>(sp => sp.GetRequiredService<ArbeitnowSource>());
+        services.AddTransient<IJobSource>(sp => sp.GetRequiredService<JobTechSource>());
         services.AddCompanyBoards(configuration.GetSection("Sources:Boards").Get<BoardOptions>() ?? new BoardOptions());
 
         // The bot token is part of the request path, so this client must not log request URIs.
@@ -47,6 +56,15 @@ public static class RadarServiceCollectionExtensions
         services.AddSingleton(sp => new JobScorer(sp.GetRequiredService<IOptions<FilterOptions>>().Value));
         services.AddScoped<IJobRepository, EfJobRepository>();
         services.AddSingleton<IJobQueue, StorageJobQueue>();
+        if (configuration.GetValue("Radar:Feed:Enabled", defaultValue: false))
+        {
+            services.AddSingleton<IJobFeed, StorageJobFeed>();
+        }
+        else
+        {
+            services.AddSingleton<IJobFeed, NullJobFeed>();
+        }
+
         services.AddScoped<JobProcessor>();
         services.AddScoped<FetchCoordinator>();
         return services;
@@ -55,7 +73,7 @@ public static class RadarServiceCollectionExtensions
     /// <summary>Registers one source per company, so a board that fails never stops the others.</summary>
     private static void AddCompanyBoards(this IServiceCollection services, BoardOptions boards)
     {
-        services.AddHttpClient(BoardsHttpClient, http => http.DefaultRequestHeaders.UserAgent.ParseAdd("JobRadar/0.1"));
+        services.AddHttpClient(BoardsHttpClient, http => http.DefaultRequestHeaders.UserAgent.ParseAdd(UserAgent));
 
         AddEach(boards.SmartRecruiters, (sp, http, company) => new SmartRecruitersSource(http, company, boards.Countries, sp.GetRequiredService<TimeProvider>()));
         AddEach(boards.Greenhouse, (_, http, board) => new GreenhouseSource(http, board, boards.Countries));

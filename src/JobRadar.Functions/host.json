@@ -5,6 +5,7 @@
     "queues": {
       "messageEncoding": "none",
       "maxDequeueCount": 5,
+      "visibilityTimeout": "00:01:00",
       "batchSize": 4
     }
   }

@@ -36,7 +36,7 @@ public sealed partial class FetchCoordinator(IEnumerable<IJobSource> sources, IJ
                 enqueued++;
             }
         }
-        catch (Exception ex) when (ex is not OperationCanceledException)
+        catch (Exception ex) when (!ct.IsCancellationRequested) // A timeout inside a source is an OperationCanceledException too.
         {
             LogSourceFailed(source.Name, ex);
             return new SourceRunResult(source.Name, fetched, enqueued, ex.Message);

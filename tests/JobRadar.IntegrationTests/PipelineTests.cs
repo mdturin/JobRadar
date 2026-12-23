@@ -6,6 +6,7 @@ using Aspire.Hosting.ApplicationModel;
 using Aspire.Hosting.Testing;
 using Azure.Storage.Queues;
 using JobRadar.Core;
+using JobRadar.Core.Processing;
 using JobRadar.Data;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
@@ -31,7 +32,7 @@ public class PipelineTests
         var builder = await DistributedApplicationTestingBuilder.CreateAsync(
             appHostEntryPoint,
             // Empty Telegram values override any AppHost user-secrets, so a test run never messages a real chat.
-            ["Radar:FetchSchedule=0 0 0 1 1 *", "Radar:UseDataVolume=false", "Telegram:BotToken=", "Telegram:ChatId="],
+            ["Radar:FetchSchedule=0 0 0 1 1 *", "Radar:UseDataVolume=false", "Telegram:BotToken=", "Telegram:ChatId=", "Sources:Boards:Greenhouse:0=example", "Radar:Feed:Enabled=true"],
             ct);
         await using var app = await builder.BuildAsync(ct);
 
@@ -39,6 +40,10 @@ public class PipelineTests
         startup.CancelAfter(StartupTimeout);
         await app.StartAsync(startup.Token);
         await app.ResourceNotifications.WaitForResourceAsync("functions", KnownResourceStates.Running, startup.Token);
+
+        // The company list is set on the AppHost and must reach the Functions app.
+        Assert.True(app.ResourceNotifications.TryGetCurrentState("functions", out var state));
+        Assert.Contains(state.Snapshot.EnvironmentVariables, v => v is { Name: "Sources__Boards__Greenhouse__0", Value: "example" });
 
         var run = Guid.NewGuid().ToString("N")[..8];
         var matchA = new JobPosting("ba", $"e2e-{run}-a", "Senior .NET Developer (English, Azure)", $"E2E {run} GmbH", "Berlin", CountryCodes.Germany, false, null, new DateOnly(2026, 12, 12), new Uri($"https://example.com/{run}/a"));
@@ -72,6 +77,12 @@ public class PipelineTests
         Assert.False(b.IsMatch);
         Assert.Null(b.AlertedAt);
         Assert.Single(alertLines);
+
+        var foundJobs = new QueueClient(await app.GetConnectionStringAsync("queues", ct), "found-jobs");
+        var messages = (await foundJobs.ReceiveMessagesAsync(maxMessages: 10, cancellationToken: ct)).Value;
+        // Two copies of the match may be processed at the same moment; both may be published, never the other job.
+        Assert.NotEmpty(messages);
+        Assert.All(messages, m => Assert.Equal(matchA, JsonSerializer.Deserialize<FoundJob>(m.MessageText, QueueJson)!.Posting));
     }
 
     private static async Task WatchAlertsAsync(ResourceLoggerService logs, IResource resource, string run, ConcurrentQueue<string> alertLines, CancellationToken ct)
