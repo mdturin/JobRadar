@@ -60,6 +60,22 @@ dotnet user-secrets set Telegram:ChatId <chat-id> --project src/JobRadar.AppHost
 
 The token reaches the Functions app as a secret Aspire parameter. It is never written to the repository.
 
+### Company boards (optional)
+
+The list of companies is a personal setting. It lives in the AppHost user-secrets, never in the repository:
+
+```bash
+dotnet user-secrets set Sources:Boards:Greenhouse:0 <board> --project src/JobRadar.AppHost
+dotnet user-secrets set Sources:Boards:Teamtailor:0 career.example.com --project src/JobRadar.AppHost
+```
+
+| List | Value |
+|---|---|
+| `Sources:Boards:SmartRecruiters` | `{company}` from `jobs.smartrecruiters.com/{company}` |
+| `Sources:Boards:Greenhouse` | `{board}` from `job-boards.greenhouse.io/{board}` |
+| `Sources:Boards:Ashby` | `{board}` from `jobs.ashbyhq.com/{board}` |
+| `Sources:Boards:Teamtailor` | the career site's host name |
+
 ## Configuration
 
 Defaults live in [`src/JobRadar.Functions/appsettings.json`](src/JobRadar.Functions/appsettings.json).
